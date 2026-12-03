@@ -171,15 +171,17 @@ def nemotron_3_super_pretrain_64gpu_vrnvl72_fp8mx_config() -> ConfigContainer:
     # Expert dispatch/combine is exposed at 32 SMs on VRNVL72; 64 SMs shortens the step.
     cfg.model.moe_flex_dispatcher_num_sms = 64
 
-    # TEST ONLY (EP-overlap A/B, not for merge): full-iteration graph, no MTP, bracketed schedule
-    # groups. Toggle only model.overlap_moe_expert_parallel_comm on the command line.
+    # TEST ONLY (EP-overlap A/B, not for merge): full-iteration graph, bracketed schedule groups,
+    # Super's MTP (one shared "*E" layer run for two depths). Toggle only
+    # model.overlap_moe_expert_parallel_comm on the command line.
     cfg.model.hybrid_layer_pattern = (
         "[ME][ME][ME][M*E][ME][ME][ME][M*E][ME][ME][ME][M*E][ME][ME][ME][ME][M*E][ME][ME][ME]"
         "[ME][M*E][ME][ME][ME][ME][M*E][ME][ME][ME][ME][M*E][ME][ME][ME][M*E][ME][ME][ME][ME]"
     )
-    cfg.model.mtp_hybrid_override_pattern = None
-    cfg.model.mtp_num_layers = None
-    cfg.model.mtp_use_repeated_layer = False
+    cfg.model.mtp_hybrid_override_pattern = "*E"
+    cfg.model.mtp_num_layers = 2
+    cfg.model.mtp_use_repeated_layer = True
+    cfg.model.mtp_loss_scaling_factor = 0.3
 
     # Keep process settings next to the recipe so users can see the exact benchmark environment.
     cfg.env_vars = {
